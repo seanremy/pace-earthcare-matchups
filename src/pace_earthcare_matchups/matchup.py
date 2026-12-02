@@ -304,6 +304,15 @@ def get_matchup_mask(
     :returns: Boolean mask shaped like the EarthCARE lat/lon arrays, True where
         EarthCARE points fall within the PACE granule.
     """
+    # crop rows/columns with no valid geolocation (e.g. HARP2 L1B per-view fill edges)
+    missing = np.isnan(lat_pace) | np.isnan(lon_pace)
+    valid_rows = ~missing.all(axis=1)
+    valid_cols = ~missing.all(axis=0)
+    if not valid_rows.any():
+        return np.zeros_like(lat_ec, dtype=bool)
+    lat_pace = lat_pace[valid_rows][:, valid_cols]
+    lon_pace = lon_pace[valid_rows][:, valid_cols]
+
     num_pts_per_edge = 10
     # TODO: account for dimensions of different products
     vspace = (lat_pace.shape[0] - 1) / (num_pts_per_edge - 1)
@@ -327,7 +336,7 @@ def get_matchup_mask(
     poly_idx += pts_right
     poly_idx += [(0, lat_pace.shape[1] - 1)]
     poly_idx += pts_top
-    poly_idx += [(0, 0)]
+    # (shapely closes the ring automatically)
 
     centering_fn = get_centering_function(lat_pace, lon_pace)
     lat_rot_ec, lon_rot_ec = centering_fn(lat_ec, lon_ec)
@@ -336,6 +345,12 @@ def get_matchup_mask(
     lat_poly = lat_pace[[p[0] for p in poly_idx], [p[1] for p in poly_idx]]
     lon_poly = lon_pace[[p[0] for p in poly_idx], [p[1] for p in poly_idx]]
     lat_rot_poly, lon_rot_poly = centering_fn(lat_poly, lon_poly)
+
+    # drop boundary vertices with missing geolocation (ragged fill edges)
+    valid_poly = ~(np.isnan(lat_rot_poly) | np.isnan(lon_rot_poly))
+    lat_rot_poly, lon_rot_poly = lat_rot_poly[valid_poly], lon_rot_poly[valid_poly]
+    if lat_rot_poly.size < 3:
+        return np.zeros_like(lat_ec, dtype=bool)
 
     # convert to shapely polygon
     pace_poly = Polygon(zip(lon_rot_poly, lat_rot_poly))
