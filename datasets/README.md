@@ -10,7 +10,7 @@ You can share datasets with other PEM users with the associated .yaml files. The
 
 | Name | Description | PACE Product | EarthCARE Products |
 | ---- | ----------- | ------------ | ------------------ |
-| ...  | ...         | ...          | ...                |
+| cbl_clouds_andean_coast_20251201_to_20260301  | Scenes containing contrasting boundary layer clouds near the western coast of South America, between December 1, 2025 and March 1, 2026 | PACE_OCI_L2_CLOUD | ACM_CAP_2B |
 
 ## Creating a dataset
 
