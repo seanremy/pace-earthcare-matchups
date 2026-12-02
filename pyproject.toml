@@ -1,7 +1,8 @@
 [project]
-version = "1.0.0"
+version = "1.0.1"
 name = "pace_earthcare_matchups"
 authors = [{ name = "Sean Foley", email = "sean.r.foley@nasa.gov" }]
+requires-python = ">=3.11"
 dependencies = [
     "cartopy",
     "earthaccess",
@@ -14,6 +15,7 @@ dependencies = [
     "numpy",
     "pystac",
     "pystac_client",
+    "pyyaml",
     "scipy",
     "seaborn",
     "shapely",
