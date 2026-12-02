@@ -26,3 +26,12 @@ The most commonly used functions are presented here. Complete API documentation 
 .. autofunction:: pace_earthcare_matchups.matchup.load_matchup
 .. autofunction:: pace_earthcare_matchups.plotting.plot_matchups
 .. autofunction:: pace_earthcare_matchups.compare.get_comparison_dict
+
+Datasets
+--------
+
+Users can create and share datasets with PEM. See datasets/README.md for more information.
+
+.. autoclass:: pace_earthcare_matchups.dataset.Dataset
+   :members:
+.. autofunction:: pace_earthcare_matchups.dataset.load_dataset
