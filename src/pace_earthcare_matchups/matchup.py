@@ -160,6 +160,25 @@ class MatchEarthcare:
             )
 
 
+def get_mask_path(filepath_pace: Path, filepath_earthcare: Path) -> Path:
+    """Get the path where the mask for a PACE / EarthCARE file pair is cached.
+
+    :param filepath_pace: Path of PACE data, ``{data_dir}/PACE/{instrument}/{level}/...``.
+    :param filepath_earthcare: Path of EarthCARE data.
+    :returns: Path of the ``.npy`` mask file, under the matchups data directory.
+    """
+    instrument_pace, level_pace = filepath_pace.parts[-3], filepath_pace.parts[-2]
+    file_type_ec = parse_earthcare_filename(filepath_earthcare).get_file_type()
+    return (
+        PATH_DATA
+        / "matchups"
+        / f"{instrument_pace}_{level_pace}"
+        / filepath_pace.stem
+        / file_type_ec
+        / f"{filepath_earthcare.stem}.npy"
+    )
+
+
 @dataclass
 class Matchup:
     """Represents a PACE file and a set of EarthCARE files which overlap with it.
@@ -175,14 +194,8 @@ class Matchup:
 
     def save(self) -> None:
         """Save this Matchup's overlap masks to the matchups data directory."""
-        data_pace = netCDF4.Dataset(self.filepath_pace)
-        pace_type = f"{data_pace.instrument}_{data_pace.processing_level}"
-        stem_pace = self.filepath_pace.stem
-        path_pace = PATH_DATA / "matchups" / pace_type / stem_pace
         for match in self.matches_earthcare:
-            namedata = parse_earthcare_filename(match.filepath_earthcare)
-            mdir = path_pace / namedata.get_file_type()
-            mpath = mdir / match.filepath_earthcare.stem
+            mpath = get_mask_path(self.filepath_pace, match.filepath_earthcare)
             os.makedirs(mpath.parent, exist_ok=True)
             np.save(mpath, match.mask, allow_pickle=False)
 
@@ -385,6 +398,64 @@ def get_matchup_mask(
     return ec_in_granule
 
 
+def compute_matchup(
+    filepath_pace: Path,
+    shortname_pace: str,
+    filepaths_earthcare: list[Path],
+) -> Matchup:
+    """Compute a matchup from locally downloaded PACE and EarthCARE files.
+
+    Computes the mask describing the geospatial overlap of each EarthCARE file with the
+    PACE file. All files must already exist locally.
+
+    :param filepath_pace: Path of downloaded PACE data.
+    :param shortname_pace: PACE collection short name.
+    :param filepaths_earthcare: Paths of downloaded EarthCARE data.
+    :returns: The computed Matchup.
+    """
+    data_pace = netCDF4.Dataset(filepath_pace)
+    if "geolocation_data" in data_pace.groups:
+        lat_pace = data_pace["geolocation_data/latitude"][:].filled(fill_value=np.nan)
+        lon_pace = data_pace["geolocation_data/longitude"][:].filled(fill_value=np.nan)
+    elif "navigation_data" in data_pace.groups:
+        lat_pace = data_pace["navigation_data/latitude"][:].filled(fill_value=np.nan)
+        lon_pace = data_pace["navigation_data/longitude"][:].filled(fill_value=np.nan)
+    else:
+        print(data_pace)
+        raise NotImplementedError("Don't know how to parse this PACE product!")
+
+    matches = []
+    for path_earthcare in filepaths_earthcare:
+        lat_earthcare, lon_earthcare = get_earthcare_latlon(path_earthcare)
+        if shortname_pace == "PACE_HARP2_L1B_SCI":
+            # in the case of HARP2 L1B, use the nadir view angle's geolocation as bounds
+            idx_nadir = get_nadir_idx_harp2_l1b(data_pace)
+            match_mask = get_matchup_mask(
+                lat_pace[idx_nadir],
+                lon_pace[idx_nadir],
+                lat_earthcare,
+                lon_earthcare,
+            )
+        else:
+            match_mask = get_matchup_mask(
+                lat_pace,
+                lon_pace,
+                lat_earthcare,
+                lon_earthcare,
+            )
+        matches.append(
+            MatchEarthcare(
+                filepath_earthcare=path_earthcare,
+                mask=match_mask,
+            )
+        )
+    return Matchup(
+        filepath_pace=filepath_pace,
+        shortname_pace=shortname_pace,
+        matches_earthcare=matches,
+    )
+
+
 def get_matchup(
     meta_matchup: MetaMatchup,
 ) -> tuple[Matchup, list[Path]]:
@@ -414,47 +485,12 @@ def get_matchup(
         os.makedirs(path_pace.parent, exist_ok=True)
         meta_matchup.granule_pace.download()
         paths_added.append(path_pace)
-    data_pace = netCDF4.Dataset(path_pace)
-    if "geolocation_data" in data_pace.groups:
-        lat_pace = data_pace["geolocation_data/latitude"][:].filled(fill_value=np.nan)
-        lon_pace = data_pace["geolocation_data/longitude"][:].filled(fill_value=np.nan)
-    elif "navigation_data" in data_pace.groups:
-        lat_pace = data_pace["navigation_data/latitude"][:].filled(fill_value=np.nan)
-        lon_pace = data_pace["navigation_data/longitude"][:].filled(fill_value=np.nan)
-    else:
-        print(data_pace)
-        raise NotImplementedError("Don't know how to parse this PACE product!")
-
-    matches = []
-    for path_earthcare in paths_earthcare:
-        lat_earthcare, lon_earthcare = get_earthcare_latlon(path_earthcare)
-        if meta_matchup.granule_pace.short_name == "PACE_HARP2_L1B_SCI":
-            # in the case of HARP2 L1B, use the nadir view angle's geolocation as bounds
-            idx_nadir = get_nadir_idx_harp2_l1b(data_pace)
-            match_mask = get_matchup_mask(
-                lat_pace[idx_nadir],
-                lon_pace[idx_nadir],
-                lat_earthcare,
-                lon_earthcare,
-            )
-        else:
-            match_mask = get_matchup_mask(
-                lat_pace,
-                lon_pace,
-                lat_earthcare,
-                lon_earthcare,
-            )
-        matches.append(
-            MatchEarthcare(
-                filepath_earthcare=path_earthcare,
-                mask=match_mask,
-            )
-        )
-    return Matchup(
+    matchup = compute_matchup(
         filepath_pace=path_pace,
         shortname_pace=meta_matchup.granule_pace.short_name,
-        matches_earthcare=matches,
-    ), paths_added
+        filepaths_earthcare=paths_earthcare,
+    )
+    return matchup, paths_added
 
 
 def get_matchups(
@@ -493,6 +529,7 @@ def get_matchups(
     """
     assert shortname_pace in PACE_SHORTNAMES
     assert isinstance(shortnames_earthcare, list)
+    assert limit > 0
     for shortname in shortnames_earthcare:
         assert shortname in EARTHCARE_SHORTNAMES
 

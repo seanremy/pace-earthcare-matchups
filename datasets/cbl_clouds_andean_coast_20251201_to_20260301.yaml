@@ -1,0 +1,24 @@
+name: cbl_clouds_andean_coast_20251201_to_20260301
+description: Scenes containing contrasting boundary layer clouds near the western coast of
+  South America, between December 1, 2025 and March 1, 2026
+created_at: '2026-12-02T16:00:45.851327+00:00'
+version: 1.0.1
+shortname_pace: PACE_OCI_L2_CLOUD
+shortnames_earthcare:
+- ACM_CAP_2B
+matchups:
+- filepath_pace: PACE/OCI/L2/PACE_OCI.20251203T183438.L2.CLD.V3_1.nc
+  filepaths_earthcare:
+  - EarthCARE/ACM_CAP_2B/EXBC_ACM_CAP_2B_20251203T183254Z_20251203T201340Z_08617E.h5
+- filepath_pace: PACE/OCI/L2/PACE_OCI.20251225T181625.L2.CLD.V3_1.nc
+  filepaths_earthcare:
+  - EarthCARE/ACM_CAP_2B/EXBC_ACM_CAP_2B_20251225T181459Z_20251225T193747Z_08959F.h5
+- filepath_pace: PACE/OCI/L2/PACE_OCI.20260106T184223.L2.CLD.V3_1.nc
+  filepaths_earthcare:
+  - EarthCARE/ACM_CAP_2B/EXBC_ACM_CAP_2B_20260106T184028Z_20260106T201042Z_09146F.h5
+- filepath_pace: PACE/OCI/L2/PACE_OCI.20260118T190823.L2.CLD.V3_1.nc
+  filepaths_earthcare:
+  - EarthCARE/ACM_CAP_2B/EXBC_ACM_CAP_2B_20260118T190656Z_20260118T203119Z_09333F.h5
+- filepath_pace: PACE/OCI/L2/PACE_OCI.20260109T184854.L2.CLD.V3_1.nc
+  filepaths_earthcare:
+  - EarthCARE/ACM_CAP_2B/EXBC_ACM_CAP_2B_20260109T185847Z_20260109T203700Z_09193E.h5

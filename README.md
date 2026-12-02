@@ -18,6 +18,10 @@ plot_matchups(matchups)
 
 Find the full code for this example [here](notebooks/tutorial.md).
 
+## Datasets
+
+Matchups can be bundled into a named `Dataset` and shared as a `.yaml` file. Loading a dataset downloads its PACE and EarthCARE files and rebuilds the overlap masks. See [datasets/README.md](datasets/README.md) for example datasets and related instructions.
+
 ## Setup
 
 ### Dependencies
